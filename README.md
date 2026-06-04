@@ -1,87 +1,106 @@
-Con todo el contexto que hemos trabajado sobre tu código (el servidor FastAPI, el algoritmo de fotopletismografía PPG con la cámara, el análisis de datos de estrés/salud y la comparación con Pandas), te he preparado un `README.md` súper profesional y estructurado a la medida exacta de tu proyecto.
 
-Solo tienes que copiar el siguiente texto y pegarlo en tu archivo `README.md`:
 
-```markdown
-# 🩺 Diagnóstico Asistido Por Inteligencia Artificial
 
-Un sistema integral que combina procesamiento de señales fisiológicas e inteligencia artificial para asistir en la evaluación de la salud física y emocional de los pacientes. 
+# 🩺 Diagnóstico Asistido Por Inteligencia Artificial (PCG)
 
-Este proyecto se enfoca en la recolección de métricas de salud utilizando **fotopletismografía (PPG)** a través de la cámara de un teléfono celular para calcular el ritmo cardíaco (BPM), cruzando estos datos con encuestas psicológicas y hábitos de vida para un diagnóstico más completo.
+Un sistema integral Full-Stack diseñado para asistir a profesionales de la salud en la detección temprana de anomalías cardíacas. Este proyecto procesa archivos de audio de **fonocardiogramas (PCG)** y utiliza modelos de Machine Learning para clasificar los latidos en tres categorías: **Sano**, **Click** o **Soplo**.
+
+El sistema cuenta con un backend robusto en **Node.js/Express** para la gestión de usuarios, almacenamiento seguro en base de datos **MySQL**, y una pasarela de comunicación con módulos matemáticos en **Python** para la extracción de características acústicas.
+
+---
 
 ## ✨ Características Principales
 
-* **Medición de Ritmo Cardíaco (PPG):** Extracción del pulso cardíaco analizando las variaciones de intensidad lumínica (valores rojos) capturadas por la cámara del dispositivo.
-* **Procesamiento de Señales Avanzado:** Uso de filtros Butterworth y algoritmos de detección de picos (`scipy.signal`) para limpiar y estabilizar la señal de ruido generado por el movimiento.
-* **Análisis de Espectro (SNR):** Cálculo de la relación señal-ruido mediante la Transformada Rápida de Fourier (FFT) para evaluar la calidad de cada ventana de medición.
-* **Registro Integral del Paciente:** Recolección de variables físicas, académicas y psicológicas (calidad de sueño, niveles de estrés, actividad física, etc.).
-* **API REST de Alto Rendimiento:** Backend desarrollado con **FastAPI** para una comunicación fluida, validación de datos en tiempo real y guardado seguro en base de datos.
-* **Análisis y Visualización:** Scripts automatizados para comparar la efectividad y el error medio (MAE) de la cámara frente a las mediciones manuales usando Pandas y Matplotlib.
+* **Clasificación Inteligente:** Utiliza modelos predictivos (`RandomForest`, `DecisionTree` mediante Scikit-Learn y PyCaret) para evaluar el estado cardíaco del paciente con un alto grado de confianza.
+* **Procesamiento de Señales (DSP):** Limpieza de audio, filtros Butterworth, obtención de envolvente de Shannon y extracción de coeficientes **MFCC** y RMS.
+* **Segmentación Automática:** Identificación algorítmica de los ciclos cardíacos (S1 y S2) ignorando el ruido de fondo.
+* **Gestión de Pacientes e Historial:** Interfaz médica protegida con autenticación segura (`bcrypt` y sesiones) para subir archivos y registrar diagnósticos.
+* **Módulo de Reentrenamiento Automático:** Un panel de administración (`retrain_eval.py` y `server.js`) que permite entrenar nuevos modelos candidatos usando *Cross-Validation*, evaluar sus métricas (Accuracy, F1-Score) y promoverlos a producción sin apagar el servidor.
 
-## 🛠️ Tecnologías Utilizadas
+---
 
-* **Framework Web:** Python 3, FastAPI, Uvicorn
-* **Base de Datos y ORM:** SQLAlchemy, Pydantic
-* **Procesamiento Científico:** NumPy, SciPy (Signal processing)
-* **Análisis de Datos:** Pandas, Matplotlib
+## 🛠️ Stack Tecnológico
+
+**Backend & Web:**
+* Node.js & Express.js
+* Autenticación: `express-session`, `bcrypt`
+* Base de Datos: MySQL (`mysql2`)
+* Frontend: HTML5, CSS3 (Interfaces responsive: Login y Dashboard)
+
+**Inteligencia Artificial & DSP (Python):**
+* `librosa` & `scipy`: Procesamiento de audio y filtros.
+* `scikit-learn` & `pycaret`: Modelado de Machine Learning.
+* `python_speech_features`: Extracción de MFCCs.
+* `pandas` & `numpy`: Manipulación de datos.
+* `joblib`: Serialización de modelos (`.pkl`).
+
+---
+
+## 📂 Arquitectura del Proyecto
+
+| Archivo | Descripción |
+| :--- | :--- |
+| `server.js` | Servidor principal (Node.js). Maneja rutas, subida de audios (`multer`), base de datos y ejecuta los scripts de Python. |
+| `classify.py` / `arboldeprediccion.py` | Scripts de inferencia. Reciben un audio, extraen características y devuelven el diagnóstico en JSON. |
+| `train.py` | Script para entrenar el modelo base iterando sobre una carpeta local de audios médicos. |
+| `retrain_eval.py` | Evalúa datasets nuevos, entrena un modelo candidato y devuelve métricas detalladas al administrador. |
+| `AUX_segmentation_method.py` | Lógica matemática pesada para encontrar los picos (Heartbeats) y separar el sonido en ciclos. |
+| `index.html` / `login.html` | Vistas principales para el acceso médico y la herramienta de subida/análisis. |
+
+---
 
 ## 🚀 Instalación y Uso Local
 
-Sigue estos pasos para levantar el servidor de desarrollo en tu computadora:
+### 1. Requisitos Previos
+* Instalar **Node.js** (v14 o superior)
+* Instalar **Python 3.8+**
+* Un servidor de **MySQL** (XAMPP, WampServer, o MySQL nativo).
 
-### 1. Clonar el repositorio
+### 2. Clonar el repositorio
 ```bash
 git clone [https://github.com/Alberto299/Diagnostico_Asistido_Por_Inteligencia_Artificial.git](https://github.com/Alberto299/Diagnostico_Asistido_Por_Inteligencia_Artificial.git)
 cd Diagnostico_Asistido_Por_Inteligencia_Artificial
 
 ```
 
-### 2. Crear y activar un entorno virtual
+### 3. Configurar el entorno de IA (Python)
+
+Crea un entorno virtual e instala las dependencias científicas:
 
 ```bash
+# Windows
 python -m venv .venv
-
-# En Windows:
 .venv\Scripts\activate
-# En Mac/Linux:
-source .venv/bin/activate
+
+# Instalar librerías
+pip install -r requirements.txt
 
 ```
 
-### 3. Instalar dependencias
+### 4. Configurar el Backend (Node.js & Base de Datos)
+
+Inicializa el proyecto de Node e instala sus dependencias:
 
 ```bash
-pip install fastapi uvicorn sqlalchemy scipy numpy pandas matplotlib pydantic
+npm install express multer mysql2 express-session bcrypt body-parser xlsx
 
 ```
 
-### 4. Ejecutar el servidor
+Asegúrate de tener una base de datos MySQL llamada `hospital_db` y modifica las credenciales (usuario/contraseña) en la línea 30 del archivo `server.js`.
 
-Arranca la aplicación utilizando Uvicorn:
+### 5. Ejecutar el Sistema
+
+Abre tu terminal en la raíz del proyecto y levanta el servidor:
 
 ```bash
-uvicorn main:app --reload
+node server.js
 
 ```
 
-El servidor estará corriendo en `http://127.0.0.1:8000`.
-
-> 💡 **Tip:** Puedes probar la API visualmente accediendo a la documentación de Swagger UI en `http://127.0.0.1:8000/docs`.
-
-## 📡 Endpoints Principales
-
-* `POST /api/medir`: Guarda los datos demográficos y biométricos del usuario. Si la aplicación no envía el BPM pre-calculado, este endpoint lo extrae analizando el arreglo de valores rojos enviados en la carga útil.
-* `GET /api/mediciones`: Recupera todo el historial de estudios almacenados.
-* `POST /api/debug-senal`: Herramienta de desarrollo que desglosa una señal en bruto, aplica filtros y devuelve la amplitud, el SNR y estimaciones de BPM por ventanas de 10 segundos.
-
-## 📊 Módulo de Análisis
-
-El proyecto incluye soporte para el procesamiento del archivo CSV extraído de la base de datos (`respuestas_estudio_etiquetas.csv`), el cual limpia los datos corruptos o vacíos y genera gráficas de contraste entre el `bpm_camara` y el `bpm_manual`.
+Accede desde tu navegador a `http://localhost:5001`. El sistema te pedirá iniciar sesión antes de permitirte subir audios de fonocardiogramas.
 
 ---
 
-*Desarrollado por [Alberto299](https://www.google.com/search?q=https://github.com/Alberto299).*
-
-```
+*Desarrollado para la innovación en el diagnóstico médico asistido.*
 
 ```
