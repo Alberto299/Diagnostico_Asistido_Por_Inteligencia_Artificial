@@ -100,7 +100,15 @@ node server.js
 Accede desde tu navegador a `http://localhost:5001`. El sistema te pedirá iniciar sesión antes de permitirte subir audios de fonocardiogramas.
 
 ---
+### 6. resultados
+<img width="1047" height="515" alt="image" src="https://github.com/user-attachments/assets/d0ea814a-d4ff-4534-a6cb-c6b575910e7f" />
+<img width="952" height="730" alt="image" src="https://github.com/user-attachments/assets/2f0a4c3a-e79a-48ee-a47f-1c5dde5605e6" />
+<img width="936" height="1077" alt="image" src="https://github.com/user-attachments/assets/ac6ca6b1-ce3f-4c26-91c9-5b3653660805" />
+<img width="909" height="870" alt="image" src="https://github.com/user-attachments/assets/ea10ffd3-9601-4595-a956-f49ffbaf9a2b" />
 
-*Desarrollado para la innovación en el diagnóstico médico asistido.*
+
+
+
 
 ```
+
