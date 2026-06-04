@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Reentrenamiento · PCG Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;1,8..60,300&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#F7F5F0;
+  --surface:#FFFFFF;
+  --border:#E4DED3;
+  --text:#18150F;
+  --muted:#958E83;
+  --accent:#1A5C8A;
+  --accent-lt:#E0EDF6;
+  --green:#2D6A4F;
+  --green-lt:#DFF0E8;
+  --red:#B83232;
+  --red-lt:#FCEAEA;
+  --yellow:#A67C00;
+  --yellow-lt:#FFF3CC;
+  --radius:12px;
+  --mono:'Courier New', monospace;
+}
+
+body{
+  font-family:'Source Serif 4',Georgia,serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  padding:40px 16px 80px;
+}
+
+.page{max-width:900px;margin:0 auto;}
+
+/* ── Header ── */
+.page-header{margin-bottom:48px;}
+.breadcrumb{
+  font-family:'Syne',sans-serif;
+  font-size:11px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:14px;
+}
+.page-title{
+  font-family:'Syne',sans-serif;
+  font-size:2.8rem;font-weight:700;
+  line-height:1.1;letter-spacing:-.03em;
+}
+.page-title span{color:var(--accent);}
+.page-subtitle{
+  margin-top:10px;
+  font-size:1rem;font-weight:300;
+  color:var(--muted);line-height:1.6;max-width:560px;
+}
+
+/* ── Pipeline steps bar ── */
+.pipeline{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:var(--border);
+  border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden;margin-bottom:32px;
+}
+.pipe-step{
+  background:var(--surface);
+  padding:18px 20px;
+  display:flex;align-items:center;gap:12px;
+  cursor:default;
+  transition:background .2s;
+}
+.pipe-step.active{background:var(--accent-lt);}
+.pipe-step.done{background:var(--green-lt);}
+.pipe-num{
+  font-family:'Syne',sans-serif;font-size:11px;font-weight:600;
+  width:26px;height:26px;border-radius:50%;
+  border:1.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;color:var(--muted);
+  transition:all .3s;
+}
+.pipe-step.active .pipe-num{border-color:var(--accent);color:var(--accent);}
+.pipe-step.done .pipe-num{background:var(--green);border-color:var(--green);color:#fff;}
+.pipe-label{
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:600;
+  letter-spacing:.02em;
+}
+
+/* ── Section cards ── */
+.section{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:28px 28px 32px;
+  margin-bottom:20px;
+  display:none;
+}
+.section.visible{display:block;animation:fadeUp .35s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.section-header{
+  display:flex;align-items:flex-start;
+  justify-content:space-between;
+  margin-bottom:24px;
+  gap:12px;
+}
+.section-title{
+  font-family:'Syne',sans-serif;
+  font-size:1.1rem;font-weight:700;
+}
+.section-sub{
+  margin-top:4px;font-size:.85rem;
+  font-weight:300;color:var(--muted);
+}
+
+/* ── Dataset info bar ── */
+.ds-bar{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:1px;background:var(--border);
+  border:1px solid var(--border);border-radius:10px;
+  overflow:hidden;margin-bottom:24px;
+}
+.ds-cell{
+  background:var(--surface);padding:14px 16px;
+}
+.ds-cell .lbl{
+  font-family:'Syne',sans-serif;font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:4px;
+}
+.ds-cell .val{
+  font-family:var(--mono);font-size:18px;font-weight:bold;
+  color:var(--text);
+}
+.ds-cell .val.sano {color:var(--green);}
+.ds-cell .val.click{color:var(--accent);}
+.ds-cell .val.soplo{color:var(--red);}
+
+/* ── Upload zone ── */
+.upload-row{
+  display:grid;grid-template-columns:1fr auto;
+  gap:12px;align-items:end;margin-bottom:16px;
+}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{
+  font-family:'Syne',sans-serif;font-size:11px;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+}
+.drop-zone{
+  border:2px dashed var(--border);border-radius:10px;
+  padding:22px;text-align:center;cursor:pointer;
+  transition:border-color .2s,background .2s;
+  background:var(--bg);
+  margin-bottom:12px;
+}
+.drop-zone:hover,.drop-zone.drag-over{
+  border-color:var(--accent);background:var(--accent-lt);
+}
+.drop-zone input{display:none;}
+.drop-icon{font-size:1.8rem;margin-bottom:6px;}
+.drop-text{
+  font-size:.85rem;font-weight:300;color:var(--muted);
+}
+.drop-text strong{color:var(--accent);font-weight:600;}
+
+select,input[type=file]{
+  font-family:'Syne',sans-serif;font-size:13px;
+  padding:10px 14px;border-radius:8px;
+  border:1px solid var(--border);background:var(--bg);
+  color:var(--text);cursor:pointer;
+  appearance:none;-webkit-appearance:none;
+}
+select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23958E83' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;
+  padding-right:32px;
+}
+
+/* ── File list ── */
+.file-list{
+  display:flex;flex-direction:column;gap:6px;
+  margin-bottom:16px;
+}
+.file-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;border-radius:8px;
+  background:var(--bg);border:1px solid var(--border);
+  font-size:.82rem;
+}
+.file-item .fname{
+  font-family:var(--mono);font-size:.78rem;color:var(--text);
+}
+.file-item .fremove{
+  cursor:pointer;color:var(--muted);font-size:1rem;
+  transition:color .2s;background:none;border:none;
+  padding:0 4px;
+}
+.file-item .fremove:hover{color:var(--red);}
+
+/* ── Buttons ── */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 22px;border-radius:8px;
+  font-family:'Syne',sans-serif;font-size:12px;
+  font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  border:none;cursor:pointer;transition:all .2s;
+  text-decoration:none;
+}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-primary{background:var(--accent);color:#fff;}
+.btn-primary:hover:not(:disabled){background:#134D78;}
+.btn-success{background:var(--green);color:#fff;}
+.btn-success:hover:not(:disabled){background:#1F4D38;}
+.btn-danger{background:var(--red);color:#fff;}
+.btn-danger:hover:not(:disabled){background:#8C2525;}
+.btn-ghost{
+  background:transparent;color:var(--text);
+  border:1px solid var(--border);
+}
+.btn-ghost:hover:not(:disabled){background:var(--bg);}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;}
+
+.spinner-sm{
+  width:13px;height:13px;
+  border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .7s linear infinite;
+  display:none;
+}
+.loading .spinner-sm{display:block;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Alert banner ── */
+.alert{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:14px 16px;border-radius:10px;
+  font-size:.875rem;font-weight:300;line-height:1.5;
+  margin-bottom:16px;
+  animation:fadeUp .3s ease;
+}
+.alert.info {background:var(--accent-lt);border:1px solid #AECDE5;color:#0E3D5E;}
+.alert.success{background:var(--green-lt);border:1px solid #A8D5BE;color:#1B4D36;}
+.alert.error  {background:var(--red-lt);border:1px solid #EAABAB;color:#7D1F17;}
+.alert.warning{background:var(--yellow-lt);border:1px solid #E0C96B;color:#5C4400;}
+.alert-icon{font-size:1.1rem;flex-shrink:0;margin-top:1px;}
+.alert strong{font-weight:600;}
+
+/* ── Metrics grid ── */
+.metrics-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:12px;margin-bottom:24px;
+}
+.metric-card{
+  padding:16px;border-radius:10px;
+  border:1px solid var(--border);
+  text-align:center;
+}
+.metric-card .m-val{
+  font-family:'Syne',sans-serif;font-size:2rem;font-weight:700;
+  line-height:1;margin-bottom:4px;
+}
+.metric-card .m-lbl{
+  font-family:'Syne',sans-serif;font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+}
+.metric-card.hi{background:var(--green-lt);border-color:#A8D5BE;}
+.metric-card.hi .m-val{color:var(--green);}
+.metric-card.mid{background:var(--accent-lt);border-color:#AECDE5;}
+.metric-card.mid .m-val{color:var(--accent);}
+.metric-card.lo{background:var(--red-lt);border-color:#EAABAB;}
+.metric-card.lo .m-val{color:var(--red);}
+
+/* ── Per-class table ── */
+.cls-table{
+  width:100%;border-collapse:collapse;
+  font-size:.875rem;margin-bottom:24px;
+}
+.cls-table th{
+  font-family:'Syne',sans-serif;font-size:10px;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);padding:8px 12px;
+  text-align:left;border-bottom:2px solid var(--border);
+}
+.cls-table td{
+  padding:10px 12px;border-bottom:1px solid var(--border);
+  font-family:var(--mono);font-size:.82rem;
+}
+.cls-table tr:last-child td{border-bottom:none;}
+.badge{
+  display:inline-block;padding:2px 9px;border-radius:20px;
+  font-family:'Syne',sans-serif;font-size:10px;font-weight:600;
+  letter-spacing:.06em;text-transform:uppercase;
+}
+.badge-sano {background:var(--green-lt);color:var(--green);}
+.badge-click{background:var(--accent-lt);color:var(--accent);}
+.badge-soplo{background:var(--red-lt);color:var(--red);}
+
+/* ── Confusion matrix ── */
+.cm-section{margin-bottom:24px;}
+.cm-title{
+  font-family:'Syne',sans-serif;font-size:11px;
+  letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:14px;
+}
+.cm-wrap{
+  display:inline-block;
+  border:1px solid var(--border);border-radius:10px;overflow:hidden;
+}
+.cm-table{border-collapse:collapse;}
+.cm-table th,.cm-table td{
+  width:80px;height:56px;
+  text-align:center;vertical-align:middle;
+  font-family:var(--mono);
+}
+.cm-table th{
+  font-family:'Syne',sans-serif;font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);background:var(--bg);
+  border:1px solid var(--border);
+}
+.cm-table td{
+  font-size:1.1rem;font-weight:bold;
+  border:1px solid var(--border);
+  transition:background .3s;
+}
+.cm-diag{background:#D8EFE3;color:var(--green);}
+.cm-off {background:#FDF1F1;color:var(--red);}
+.cm-zero{background:var(--bg);color:var(--muted);font-weight:normal;}
+
+.cm-axis-label{
+  font-family:'Syne',sans-serif;font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin-top:8px;text-align:center;
+}
+
+/* ── Dataset preview ── */
+.ds-pending-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-radius:10px;
+  background:var(--yellow-lt);border:1px solid #E0C96B;
+  margin-bottom:20px;
+  font-size:.85rem;color:#5C4400;
+}
+.ds-pending-bar strong{font-weight:600;}
+
+/* ── Progress bar ── */
+.progress-wrap{
+  height:3px;background:var(--border);border-radius:2px;
+  margin-top:12px;overflow:hidden;display:none;
+}
+.progress-wrap.visible{display:block;}
+.progress-bar{
+  height:100%;background:var(--accent);border-radius:2px;
+  width:40%;animation:indeterminate 1.4s ease-in-out infinite;
+}
+@keyframes indeterminate{
+  0%{transform:translateX(-100%)}
+  100%{transform:translateX(280%)}
+}
+
+/* ── Decision section ── */
+.decision-box{
+  border:2px solid var(--border);border-radius:var(--radius);
+  padding:24px;margin-top:8px;
+}
+.decision-title{
+  font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;
+  margin-bottom:6px;
+}
+.decision-sub{
+  font-size:.875rem;font-weight:300;color:var(--muted);
+  margin-bottom:20px;line-height:1.6;
+}
+
+footer{
+  text-align:center;margin-top:20px;
+  font-family:'Syne',sans-serif;font-size:11px;
+  letter-spacing:.08em;color:var(--muted);
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <p class="breadcrumb">PCG Admin &rsaquo; Modelo</p>
+    <h1 class="page-title">Panel de<br><span>Reentrenamiento</span></h1>
+    <p class="page-subtitle">
+      Agrega nuevas señales al dataset, evalúa el modelo candidato y
+      decide si promoverlo a producción — sin tocar nada hasta que estés seguro.
+    </p>
+  </div>
+
+  <!-- Pipeline bar -->
+  <div class="pipeline">
+    <div class="pipe-step active" id="pipe-1">
+      <div class="pipe-num" id="pn-1">1</div>
+      <div>
+        <div class="pipe-label">Agregar señales</div>
+      </div>
+    </div>
+    <div class="pipe-step" id="pipe-2">
+      <div class="pipe-num" id="pn-2">2</div>
+      <div>
+        <div class="pipe-label">Evaluar modelo</div>
+      </div>
+    </div>
+    <div class="pipe-step" id="pipe-3">
+      <div class="pipe-num" id="pn-3">3</div>
+      <div>
+        <div class="pipe-label">Decidir</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PASO 1: AGREGAR SEÑALES
+  ══════════════════════════════════════════════ -->
+  <div class="section visible" id="sec-1">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Dataset actual</div>
+        <div class="section-sub">Estadísticas del archivo <code>dataset.xlsx</code> en producción</div>
+      </div>
+      <button class="btn btn-ghost" onclick="loadDatasetInfo()">↻ Actualizar</button>
+    </div>
+
+    <div class="ds-bar">
+      <div class="ds-cell">
+        <div class="lbl">Total filas</div>
+        <div class="val" id="ds-total">—</div>
+      </div>
+      <div class="ds-cell">
+        <div class="lbl">Sano (0)</div>
+        <div class="val sano" id="ds-sano">—</div>
+      </div>
+      <div class="ds-cell">
+        <div class="lbl">Click (1)</div>
+        <div class="val click" id="ds-click">—</div>
+      </div>
+      <div class="ds-cell">
+        <div class="lbl">Soplo (2)</div>
+        <div class="val soplo" id="ds-soplo">—</div>
+      </div>
+    </div>
+
+    <div id="pending-notice" style="display:none">
+      <div class="ds-pending-bar">
+        <span>⚠️ Hay un <strong>dataset candidato</strong> pendiente de evaluar o descartar.</span>
+        <button class="btn btn-ghost" style="padding:6px 14px;font-size:11px" onclick="discardCandidate()">Descartar candidato</button>
+      </div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:4px 0 24px"/>
+
+    <div class="section-title" style="margin-bottom:6px">Subir nuevos audios</div>
+    <div class="section-sub" style="margin-bottom:18px">
+      Selecciona la clase antes de subir. El sistema extrae los coeficientes automáticamente.
+    </div>
+
+    <div class="field" style="margin-bottom:14px">
+      <label>Clase del audio</label>
+      <select id="sel-label" style="max-width:260px">
+        <option value="0">0 — Sano</option>
+        <option value="1">1 — Click</option>
+        <option value="2">2 — Soplo</option>
+      </select>
+    </div>
+
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <input type="file" id="file-input" accept=".wav,.mp3,.ogg,.flac" multiple
+             onchange="handleFiles(this.files)"/>
+      <div class="drop-icon">🎵</div>
+      <div class="drop-text">
+        <strong>Haz clic</strong> o arrastra archivos aquí<br>
+        <span style="font-size:.78rem">.wav · .mp3 · .ogg · .flac</span>
+      </div>
+    </div>
+
+    <div class="file-list" id="file-list"></div>
+
+    <div id="add-alert"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-add" onclick="addFiles()" disabled>
+        <span class="spinner-sm"></span>
+        <span>Extraer y agregar al candidato</span>
+      </button>
+    </div>
+    <div class="progress-wrap" id="prog-add"><div class="progress-bar"></div></div>
+
+    <div style="margin-top:28px">
+      <button class="btn btn-success" id="btn-go-eval" onclick="goToEval()" disabled>
+        Continuar a evaluación →
+      </button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PASO 2: EVALUACIÓN
+  ══════════════════════════════════════════════ -->
+  <div class="section" id="sec-2">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Evaluación del modelo candidato</div>
+        <div class="section-sub">Validación cruzada 5-fold con el dataset candidato</div>
+      </div>
+    </div>
+
+    <div id="eval-placeholder">
+      <div class="alert info">
+        <span class="alert-icon">ℹ️</span>
+        <span>Pulsa <strong>Entrenar y evaluar</strong> para generar el modelo candidato y ver sus métricas.</span>
+      </div>
+      <button class="btn btn-primary" id="btn-eval" onclick="runEval()">
+        <span class="spinner-sm"></span>
+        <span>Entrenar y evaluar</span>
+      </button>
+      <div class="progress-wrap" id="prog-eval"><div class="progress-bar"></div></div>
+    </div>
+
+    <div id="eval-results" style="display:none">
+      <!-- Métricas globales -->
+      <div class="metrics-grid" id="metrics-grid"></div>
+
+      <!-- Por clase -->
+      <div class="cm-title">Métricas por clase</div>
+      <table class="cls-table" id="cls-table">
+        <thead>
+          <tr>
+            <th>Clase</th><th>Precisión</th><th>Recall</th><th>F1-Score</th>
+          </tr>
+        </thead>
+        <tbody id="cls-tbody"></tbody>
+      </table>
+
+      <!-- Matriz de confusión -->
+      <div class="cm-section">
+        <div class="cm-title">Matriz de confusión · (filas = real, columnas = predicho)</div>
+        <div class="cm-wrap">
+          <table class="cm-table" id="cm-table"></table>
+        </div>
+        <div class="cm-axis-label">↓ Clase real &nbsp;·&nbsp; → Clase predicha</div>
+      </div>
+
+      <div id="eval-alert"></div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="goBack()">← Agregar más señales</button>
+        <button class="btn btn-success" onclick="goToDecision()">Ver decisión →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       PASO 3: DECISIÓN
+  ══════════════════════════════════════════════ -->
+  <div class="section" id="sec-3">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Decisión final</div>
+        <div class="section-sub">
+          El modelo actual de producción no se modifica hasta que confirmes.
+        </div>
+      </div>
+    </div>
+
+    <div class="decision-box">
+      <div class="decision-title">¿Promover el modelo candidato?</div>
+      <div class="decision-sub">
+        Al promover, <code>modelo_pcg_final.pkl</code> y <code>dataset.xlsx</code>
+        serán reemplazados por los candidatos. Se creará un backup automático de ambos.
+        Si descartas, todo queda igual y puedes repetir el proceso.
+      </div>
+
+      <div id="comparison-grid" style="margin-bottom:20px"></div>
+      <div id="decision-alert"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-success" id="btn-promote" onclick="promote()">
+          <span class="spinner-sm"></span>
+          <span>✅ Promover a producción</span>
+        </button>
+        <button class="btn btn-danger" id="btn-discard" onclick="discardCandidate()">
+          <span class="spinner-sm"></span>
+          <span>🗑 Descartar candidato</span>
+        </button>
+        <button class="btn btn-ghost" onclick="goBack2()">← Volver a métricas</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>PCG Admin · Solo acceso autorizado</footer>
+</div>
+
+<script>
+// ── Estado global ──────────────────────────────────────────
+let selectedFiles = [];
+let candidateExists = false;
+let evalData = null;
+
+// ── Init ──────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadDatasetInfo();
+  setupDrop();
+});
+
+// ── Pipeline UI ───────────────────────────────────────────
+function setStep(n) {
+  [1,2,3].forEach(i => {
+    const pipe = document.getElementById(`pipe-${i}`);
+    const num  = document.getElementById(`pn-${i}`);
+    pipe.classList.remove('active','done');
+    if (i < n) { pipe.classList.add('done'); num.textContent = '✓'; }
+    else if (i === n) pipe.classList.add('active');
+    else num.textContent = String(i);
+
+    document.getElementById(`sec-${i}`).classList.toggle('visible', i === n);
+  });
+}
+
+// ── Dataset info ──────────────────────────────────────────
+async function loadDatasetInfo() {
+  try {
+    const r = await fetch('/api/admin/dataset/info');
+    const d = await r.json();
+    document.getElementById('ds-total').textContent = d.rows ?? '—';
+    document.getElementById('ds-sano').textContent  = d.class_counts?.sano  ?? 0;
+    document.getElementById('ds-click').textContent = d.class_counts?.click ?? 0;
+    document.getElementById('ds-soplo').textContent = d.class_counts?.soplo ?? 0;
+    // Check candidato pendiente (si dataset_candidato.xlsx existe en servidor
+    // el endpoint devuelve exists:true con info del candidato — aquí usamos
+    // una heurística: si candidateExists ya fue seteado)
+    document.getElementById('pending-notice').style.display =
+      candidateExists ? 'block' : 'none';
+    document.getElementById('btn-go-eval').disabled = !candidateExists;
+  } catch(e) {
+    showAlert('add-alert','error','Error al cargar info del dataset: '+e.message);
+  }
+}
+
+// ── Drag & drop ───────────────────────────────────────────
+function setupDrop() {
+  const zone = document.getElementById('drop-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    handleFiles(e.dataTransfer.files);
+  });
+}
+
+function handleFiles(fileList) {
+  const allowed = /\.(wav|mp3|ogg|flac)$/i;
+  Array.from(fileList).forEach(f => {
+    if (allowed.test(f.name) && !selectedFiles.find(x => x.name === f.name))
+      selectedFiles.push(f);
+  });
+  renderFileList();
+}
+
+function renderFileList() {
+  const list = document.getElementById('file-list');
+  list.innerHTML = '';
+  selectedFiles.forEach((f, idx) => {
+    const item = document.createElement('div');
+    item.className = 'file-item';
+    item.innerHTML = `
+      <span class="fname">${f.name}</span>
+      <span style="color:var(--muted);font-size:.75rem">${(f.size/1024).toFixed(1)} KB</span>
+      <button class="fremove" onclick="removeFile(${idx})">×</button>`;
+    list.appendChild(item);
+  });
+  document.getElementById('btn-add').disabled = selectedFiles.length === 0;
+}
+
+function removeFile(idx) {
+  selectedFiles.splice(idx, 1);
+  renderFileList();
+}
+
+// ── Agregar archivos ──────────────────────────────────────
+async function addFiles() {
+  if (!selectedFiles.length) return;
+  const btn = document.getElementById('btn-add');
+  const label = document.getElementById('sel-label').value;
+  setLoading(btn, true);
+  showProgress('prog-add', true);
+  clearAlert('add-alert');
+
+  const fd = new FormData();
+  fd.append('label', label);
+  selectedFiles.forEach(f => fd.append('files', f));
+
+  try {
+    const r = await fetch('/api/admin/dataset/add', { method:'POST', body:fd });
+    const d = await r.json();
+
+    if (!r.ok || d.error) throw new Error(d.error || 'Error del servidor');
+
+    const ok  = d.files.filter(f => f.ok);
+    const bad = d.files.filter(f => !f.ok);
+
+    let msg = `✅ <strong>${d.added_cycles} ciclos agregados</strong> de ${ok.length} archivo(s). Dataset candidato: ${d.total_rows} filas totales.`;
+    if (bad.length) msg += `<br>⚠️ ${bad.length} archivo(s) fallaron: ${bad.map(f=>f.file).join(', ')}`;
+
+    showAlert('add-alert', bad.length ? 'warning' : 'success', msg);
+    selectedFiles = [];
+    renderFileList();
+    candidateExists = true;
+    document.getElementById('btn-go-eval').disabled = false;
+    document.getElementById('pending-notice').style.display = 'block';
+    loadDatasetInfo();
+
+  } catch(e) {
+    showAlert('add-alert','error','Error: '+e.message);
+  } finally {
+    setLoading(btn, false);
+    showProgress('prog-add', false);
+  }
+}
+
+// ── Navegación ────────────────────────────────────────────
+function goToEval() { setStep(2); clearAlert('eval-alert'); }
+function goBack()   { setStep(1); }
+function goBack2()  { setStep(2); }
+function goToDecision() {
+  setStep(3);
+  renderComparison();
+}
+
+// ── Evaluación ────────────────────────────────────────────
+async function runEval() {
+  const btn = document.getElementById('btn-eval');
+  setLoading(btn, true);
+  showProgress('prog-eval', true);
+  clearAlert('eval-alert');
+
+  try {
+    const r = await fetch('/api/admin/retrain/eval', { method:'POST' });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+
+    evalData = d;
+    renderEval(d);
+    document.getElementById('eval-placeholder').style.display = 'none';
+    document.getElementById('eval-results').style.display = 'block';
+
+  } catch(e) {
+    showAlert('eval-alert','error','Error: '+e.message);
+  } finally {
+    setLoading(btn, false);
+    showProgress('prog-eval', false);
+  }
+}
+
+function renderEval(d) {
+  const m = d.metrics;
+  const colorClass = v => v >= .85 ? 'hi' : v >= .65 ? 'mid' : 'lo';
+  const pct = v => (v*100).toFixed(1)+'%';
+
+  // Métricas globales
+  document.getElementById('metrics-grid').innerHTML = `
+    <div class="metric-card ${colorClass(m.accuracy)}">
+      <div class="m-val">${pct(m.accuracy)}</div>
+      <div class="m-lbl">Accuracy</div>
+    </div>
+    <div class="metric-card ${colorClass(m.precision)}">
+      <div class="m-val">${pct(m.precision)}</div>
+      <div class="m-lbl">Precisión</div>
+    </div>
+    <div class="metric-card ${colorClass(m.recall)}">
+      <div class="m-val">${pct(m.recall)}</div>
+      <div class="m-lbl">Recall</div>
+    </div>
+    <div class="metric-card ${colorClass(m.f1)}">
+      <div class="m-val">${pct(m.f1)}</div>
+      <div class="m-lbl">F1-Score</div>
+    </div>`;
+
+  // Por clase
+  const pc = d.per_class;
+  const classes = [
+    {name:'Sano', badge:'badge-sano', key:'Sano'},
+    {name:'Click',badge:'badge-click',key:'Click'},
+    {name:'Soplo',badge:'badge-soplo',key:'Soplo'}
+  ];
+  document.getElementById('cls-tbody').innerHTML = classes.map(c => `
+    <tr>
+      <td><span class="badge ${c.badge}">${c.name}</span></td>
+      <td>${pct(pc[c.key].precision)}</td>
+      <td>${pct(pc[c.key].recall)}</td>
+      <td>${pct(pc[c.key].f1)}</td>
+    </tr>`).join('');
+
+  // Matriz de confusión
+  const cm     = d.confusion_matrix;
+  const labels = ['Sano','Click','Soplo'];
+  let html = '<thead><tr><th></th>';
+  labels.forEach(l => html += `<th>${l}</th>`);
+  html += '</tr></thead><tbody>';
+  cm.forEach((row, i) => {
+    html += `<tr><th style="text-align:right;padding-right:14px">${labels[i]}</th>`;
+    row.forEach((val, j) => {
+      const cls = val === 0 ? 'cm-zero' : i === j ? 'cm-diag' : 'cm-off';
+      html += `<td class="${cls}">${val}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  document.getElementById('cm-table').innerHTML = html;
+}
+
+// ── Comparación en decisión ───────────────────────────────
+function renderComparison() {
+  if (!evalData) return;
+  const m = evalData.metrics;
+  const pct = v => (v*100).toFixed(1)+'%';
+  document.getElementById('comparison-grid').innerHTML = `
+    <div class="alert info" style="margin-bottom:0">
+      <span class="alert-icon">📊</span>
+      <span>
+        El modelo candidato obtuvo:
+        <strong>Accuracy ${pct(m.accuracy)}</strong> ·
+        Precisión ${pct(m.precision)} ·
+        Recall ${pct(m.recall)} ·
+        F1 ${pct(m.f1)}
+        &nbsp;—&nbsp; ${evalData.n_total} muestras ·
+        Sano: ${evalData.class_counts[0]??0} ·
+        Click: ${evalData.class_counts[1]??0} ·
+        Soplo: ${evalData.class_counts[2]??0}
+      </span>
+    </div>`;
+}
+
+// ── Promover ──────────────────────────────────────────────
+async function promote() {
+  const btn = document.getElementById('btn-promote');
+  setLoading(btn, true);
+  clearAlert('decision-alert');
+  try {
+    const r = await fetch('/api/admin/retrain/promote', { method:'POST' });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    showAlert('decision-alert','success',
+      '✅ <strong>Modelo promovido.</strong> '+d.message+
+      ' Se guardó un backup del modelo y dataset anteriores.');
+    candidateExists = false;
+    document.getElementById('btn-promote').disabled = true;
+    document.getElementById('btn-discard').disabled = true;
+    loadDatasetInfo();
+  } catch(e) {
+    showAlert('decision-alert','error','Error: '+e.message);
+  } finally {
+    setLoading(btn, false);
+  }
+}
+
+// ── Descartar candidato ───────────────────────────────────
+async function discardCandidate() {
+  if (!confirm('¿Descartar el dataset y modelo candidatos? Producción no se toca.')) return;
+  try {
+    const r = await fetch('/api/admin/retrain/discard', { method:'POST' });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    candidateExists = false;
+    evalData = null;
+    document.getElementById('pending-notice').style.display = 'none';
+    document.getElementById('btn-go-eval').disabled = true;
+    document.getElementById('eval-placeholder').style.display = 'block';
+    document.getElementById('eval-results').style.display = 'none';
+    setStep(1);
+    showAlert('add-alert','success','Candidato descartado. Producción intacta.');
+    loadDatasetInfo();
+  } catch(e) {
+    showAlert('add-alert','error','Error al descartar: '+e.message);
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────
+function setLoading(btn, on) {
+  btn.disabled = on;
+  btn.classList.toggle('loading', on);
+}
+function showProgress(id, on) {
+  document.getElementById(id).classList.toggle('visible', on);
+}
+function showAlert(containerId, type, html) {
+  document.getElementById(containerId).innerHTML = `
+    <div class="alert ${type}" style="margin-top:14px">
+      <span class="alert-icon">${{success:'✅',error:'❌',warning:'⚠️',info:'ℹ️'}[type]}</span>
+      <span>${html}</span>
+    </div>`;
+}
+function clearAlert(id) {
+  document.getElementById(id).innerHTML = '';
+}
+</script>
+</body>
+</html>
